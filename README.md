@@ -17,7 +17,7 @@ VLESS REALITY Vision 使用 IPv4 TCP/443。Hysteria2 使用 IPv4 UDP/443，
 使用有 sudo 权限的账号，在 VPS 终端运行以下命令。脚本从公开仓库的固定版本下载，无需登录 GitHub。已用 root 登录时，可省略命令中的 sudo。
 
 ```bash
-curl -fsSL 'https://raw.githubusercontent.com/luckspro/tarttnet/4e56ad7c11f9c340d2b12e22c09bd4cac43da594/tarttnet.sh' -o ~/tarttnet.sh && bash -n ~/tarttnet.sh && sudo bash ~/tarttnet.sh install
+curl -fsSL 'https://raw.githubusercontent.com/tarttlab/tarttnet/4e56ad7c11f9c340d2b12e22c09bd4cac43da594/tarttnet.sh' -o ~/tarttnet.sh && bash -n ~/tarttnet.sh && sudo bash ~/tarttnet.sh install
 ```
 
 按提示输入节点域名、选择证书验证方式并填写联系邮箱。选 DNS-01 时，在终端提示处输入 token。
