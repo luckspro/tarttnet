@@ -5,18 +5,23 @@ TarttNet 为 Debian 13 amd64、以 systemd 启动的 VPS 安装 sing-box。
 VLESS REALITY Vision 使用 IPv4 TCP/443。Hysteria2 使用 IPv4 UDP/443，
 其证书由 Let’s Encrypt 签发，客户端保留证书验证。两种协议使用独立凭据。
 
-安装前
-------
+## 在 VPS 上一键安装
 
-1. 在 Cloudflare 中确认已添加的节点 A 记录为 DNS only（灰云），只指向
-   VPS 公网 IPv4。节点域名需要没有 AAAA 解析。脚本只读检查节点解析，
-   域名、IP 和真实联系邮箱请用自己的值替换示例。
-2. 在 VPS 安全组和已有防火墙中放行入站 TCP/443 和 UDP/443。选 HTTP-01
-   时还要放行公网 TCP/80，并在续期时保持可用。请保留现有 SSH 放行规则。
-   脚本会检查本机端口占用，公网连通性需要从 VPS 外部验证。
-3. 将 tarttnet.sh 上传到 VPS，通过下面任一种方式安装。脚本同时支持
-   sudo bash tarttnet.sh install 交互执行。交互时可接受系统 FQDN，
-   或输入实际节点域名。无终端时可用 --domain 显式指定。
+通过 SSH 登录 Debian 13 amd64 VPS。先确认节点域名的 A 记录只指向本机公网 IPv4，Cloudflare 设置为 DNS only（灰云），并移除该节点域名的 AAAA 记录。云安全组和本机防火墙都要放行 TCP/443 和 UDP/443，并保留 SSH 访问。脚本需要这两个 443 端口可用。
+
+使用有 sudo 权限的账号，在 VPS 终端运行以下命令。脚本从公开仓库的固定版本下载，无需登录 GitHub。已用 root 登录时，可省略命令中的 sudo。
+
+```bash
+curl -fsSL 'https://raw.githubusercontent.com/luckspro/tarttnet/4e56ad7c11f9c340d2b12e22c09bd4cac43da594/tarttnet.sh' -o ~/tarttnet.sh && bash -n ~/tarttnet.sh && sudo bash ~/tarttnet.sh install
+```
+
+按提示填写实际节点域名、选择证书验证方式并输入联系邮箱。选择 DNS-01 时，在终端提示处输入 Cloudflare token。选择 HTTP-01 时，公网 TCP/80 在签发和续期时均须可达，且本机端口可供 Certbot 使用。
+
+安装成功后运行以下命令。将输出的两条链接分别导入客户端，在 VPS 外测试连接。链接含节点凭据，请私下保存。
+
+```bash
+sudo bash ~/tarttnet.sh links
+```
 
 方式一 · Cloudflare DNS-01
 --------------------------
@@ -25,8 +30,10 @@ VLESS REALITY Vision 使用 IPv4 TCP/443。Hysteria2 使用 IPv4 UDP/443，
 资源只包含节点所属的单个区域。此权限按区域授予。Certbot 用它创建和
 清理 _acme-challenge 的临时 TXT 记录。脚本不会改动邮件相关 DNS 记录。
 
-  sudo bash tarttnet.sh install --domain node.example.com --acme dns \
-    --email admin@example.com
+```bash
+sudo bash ~/tarttnet.sh install --domain node.example.com --acme dns \
+  --email admin@example.com
+```
 
 终端提示时输入 token，输入不会回显。自动化可以加上
 --token-file /root/cloudflare-token。源文件须由 root 拥有、权限 600 或
@@ -36,8 +43,10 @@ VLESS REALITY Vision 使用 IPv4 TCP/443。Hysteria2 使用 IPv4 UDP/443，
 方式二 · HTTP-01
 ----------------
 
-  sudo bash tarttnet.sh install --domain node.example.com --acme http \
-    --email admin@example.com
+```bash
+sudo bash ~/tarttnet.sh install --domain node.example.com --acme http \
+  --email admin@example.com
+```
 
 Certbot 在签发和续期期间临时使用 TCP/80。端口已占用时请选 DNS-01。
 默认 --acme auto 会优先使用指定的 token 文件，交互运行时提示选择，
@@ -50,29 +59,37 @@ Certbot 在签发和续期期间临时使用 TCP/80。端口已占用时请选 D
 链接、状态和续期
 ----------------
 
-  sudo bash tarttnet.sh links
-  sudo bash tarttnet.sh status
+```bash
+sudo bash ~/tarttnet.sh links
+sudo bash ~/tarttnet.sh status
+```
 
 链接文件是 /etc/tarttnet/links.txt（root 所有，权限 600）。安装时
 只提示文件位置。查看命令会在当前终端显示带凭据的两条链接。导入支持
 对应协议的客户端后，从 VPS 外分别测试 VLESS REALITY 和 Hysteria2。
 
-  sudo journalctl -u tarttnet.service -n 50 --no-pager
-  sudo journalctl -u tarttnet-renew.service -n 50 --no-pager
-  sudo systemctl list-timers tarttnet-renew.timer
+```bash
+sudo journalctl -u tarttnet.service -n 50 --no-pager
+sudo journalctl -u tarttnet-renew.service -n 50 --no-pager
+sudo systemctl list-timers tarttnet-renew.timer
+```
 
 TarttNet 使用独立的证书目录和续期计时器。成功续期后，部署钩子重启
 TarttNet 服务以使用新证书。可用下列命令测试续期挑战：
 
-  sudo certbot renew --dry-run --config /dev/null \
-    --config-dir /etc/tarttnet/acme --work-dir /etc/tarttnet/acme-work \
-    --logs-dir /etc/tarttnet/acme-logs --cert-name node
+```bash
+sudo certbot renew --dry-run --config /dev/null \
+  --config-dir /etc/tarttnet/acme --work-dir /etc/tarttnet/acme-work \
+  --logs-dir /etc/tarttnet/acme-logs --cert-name node
+```
 
 更新与回滚
 ----------
 
-  sudo bash tarttnet.sh update
-  sudo bash tarttnet.sh rollback
+```bash
+sudo bash ~/tarttnet.sh update
+sudo bash ~/tarttnet.sh rollback
+```
 
 安装和更新从 SagerNet GitHub 官方最新稳定发行版获取 Linux amd64 资产，
 核对发行 API 提供的 SHA-256 和二进制版本，再运行 sing-box check。
